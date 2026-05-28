@@ -1,0 +1,1782 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>SoloQ Challenge — Ruleta Carrusel v6 (con alerta intro)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@700,600,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-game-1: #0a1614;
+  --bg-game-2: #0d1f2a;
+  --bg-game-3: #050a0c;
+  --panel: #161618;
+  --hairline: rgba(255,255,255,0.08);
+  --yellow: #F6E232;
+  --yellow-dark: #C9B91D;
+  --red-a: #1A1112;
+  --red-b: #5A1117;
+  --tshadow: 0 1px 2px rgba(0,0,0,0.6), 0 0 6px rgba(0,0,0,0.4);
+}
+* { box-sizing: border-box; }
+html, body {
+  width: 100vw; height: 100vh; margin: 0; padding: 0;
+  overflow: hidden; background: transparent;
+  color: #fff;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4, h5, h6 { font-family: 'General Sans', sans-serif; font-weight: 700; margin: 0; }
+
+/* Preview background: live LoL gameplay still (gradient fallback; JS cascade swaps in a real image on load) */
+body.preview {
+  background-color: #0a1814;
+  background-image:
+    radial-gradient(ellipse 50% 40% at 60% 55%, rgba(40,90,55,0.45), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 28% 30%, rgba(35,75,120,0.45), transparent 70%),
+    radial-gradient(ellipse 80% 70% at 50% 50%, #143526 0%, #0b1f2a 50%, #050a0c 100%);
+  background-size: auto, auto, auto;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+body.preview.has-bg {
+  /* When JS finds a working image, it sets background-image inline to override above */
+}
+body.preview::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 30%, rgba(0,0,0,0.35) 90%);
+  z-index: 0;
+}
+body.preview::after {
+  /* decorative mini-map hint bottom-right */
+  content: ''; position: fixed; pointer-events: none;
+  right: 22px; bottom: 22px; width: 170px; height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(60,90,70,0.32) 0%, rgba(20,40,30,0.22) 40%, transparent 80%);
+  border: 2px solid rgba(0,0,0,0.5);
+  box-shadow: inset 0 0 25px rgba(0,0,0,0.55), 0 0 0 3px rgba(0,0,0,0.35);
+  opacity: 0.45; z-index: 0;
+}
+
+#root { position: relative; z-index: 1; width: 100%; height: 100%; }
+
+/* OVERLAY CARD ============================================================== */
+.overlay-card {
+  position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+  width: min(440px, calc(100vw - 24px));
+  border-radius: 10px;
+  background: rgba(10, 14, 20, 0.22);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 10px 26px -14px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.05);
+  padding: 4px 10px 5px;
+  overflow: hidden;
+  z-index: 10;
+  animation: float 5.5s ease-in-out infinite;
+}
+.overlay-card::before, .overlay-card::after {
+  content: ''; position: absolute; left: 10px; right: 10px; height: 1px;
+  background: var(--yellow); opacity: .65;
+}
+.overlay-card::before { top: 0; }
+.overlay-card::after { bottom: 0; }
+@keyframes float {
+  0%,100% { transform: translateX(-50%) translateY(0); }
+  50%     { transform: translateX(-50%) translateY(-1.5px); }
+}
+
+/* HEADER (single row) ============================================================== */
+.header-row {
+  display: flex; align-items: center;
+  gap: 7px;
+  padding: 3px 0 4px;
+  border-bottom: 1px solid rgba(255,255,255,.04);
+  margin-bottom: 5px;
+  min-height: 14px;
+}
+.helm {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--yellow);
+  display: grid; place-items: center;
+  font-family: 'General Sans', sans-serif; font-weight: 700; font-size: 7.5px;
+  color: #0a0a0a; border: 1.2px solid #0a0a0a;
+  box-shadow: 0 0 0 1px var(--yellow), 0 0 5px rgba(246,226,50,.3);
+  flex-shrink: 0;
+}
+.brand-mini {
+  font-family: 'General Sans', sans-serif; font-weight: 700;
+  font-size: 8.5px; letter-spacing: 0.22em;
+  color: rgba(255,255,255,.85);
+  text-transform: uppercase;
+  text-shadow: var(--tshadow);
+  flex-shrink: 0;
+}
+.brand-mini .accent { color: var(--yellow); margin: 0 1.5px; }
+.divider {
+  width: 1px; height: 11px;
+  background: rgba(255,255,255,.12);
+  flex-shrink: 0;
+}
+.ruleta-mini {
+  font-family: 'General Sans', sans-serif;
+  font-size: 8px; font-weight: 700; letter-spacing: 0.26em;
+  text-transform: uppercase; color: var(--yellow);
+  text-shadow: 0 0 7px rgba(246,226,50,.35), 0 1px 2px rgba(0,0,0,.7);
+  display: flex; align-items: center; gap: 5px;
+  flex-shrink: 0;
+}
+.ruleta-mini .pulse-dot {
+  width: 4px; height: 4px; border-radius: 50%;
+  background: var(--yellow); box-shadow: 0 0 6px var(--yellow);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity: .4; transform: scale(.8); }
+  50%     { opacity: 1; transform: scale(1.15); }
+}
+.duel {
+  font-family: 'General Sans', sans-serif; font-weight: 700;
+  font-size: 11px; line-height: 1; letter-spacing: 0.02em;
+  display: flex; align-items: center; gap: 6px;
+  text-shadow: var(--tshadow);
+  margin-left: 2px;
+}
+.duel .nick-trigger { color: var(--yellow); text-shadow: 0 0 10px rgba(246,226,50,.4), 0 1px 2px rgba(0,0,0,.7); }
+.duel .arrow { color: rgba(255,255,255,.55); font-weight: 500; font-size: 9px; transform: translateY(-0.5px); }
+.duel .nick-target { color: #fff; }
+.header-spacer { flex: 1; }
+.week-mini {
+  font-family: 'General Sans', sans-serif;
+  font-size: 8px; font-weight: 600; letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.7);
+  text-shadow: var(--tshadow);
+  padding: 2px 7px;
+  border: 1px solid var(--hairline);
+  background: rgba(255,255,255,.025);
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.week-mini .sep { color: var(--yellow); margin: 0 3px; }
+.timer-mini {
+  font-family: 'JetBrains Mono', monospace; font-weight: 700;
+  font-size: 9px; color: var(--yellow);
+  letter-spacing: 0.06em;
+  padding: 1.5px 5px;
+  border: 1px solid rgba(246,226,50,.32);
+  border-radius: 4px;
+  background: rgba(246,226,50,.07);
+  text-shadow: 0 0 5px rgba(246,226,50,.4);
+  flex-shrink: 0;
+  min-width: 22px;
+  text-align: center;
+}
+
+/* CAROUSEL ============================================================== */
+.carousel-wrap {
+  position: relative;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.strip-mask { position: absolute; inset: 0; overflow: hidden; }
+.strip {
+  position: absolute; top: 4px; left: 0; height: 64px;
+  display: flex; gap: 6px;
+  will-change: transform;
+}
+.card {
+  position: relative;
+  flex: 0 0 64px; height: 64px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: rgba(22, 22, 24, 0.30);
+  backdrop-filter: blur(6px) saturate(1.1);
+  -webkit-backdrop-filter: blur(6px) saturate(1.1);
+  box-shadow: inset 0 0 0 1px var(--hairline), 0 3px 6px -4px rgba(0,0,0,.45);
+  padding: 4px 4px 3px;
+  display: flex; flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+}
+.mini-avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.16),
+    0 0 0 1px rgba(0,0,0,.4),
+    0 2px 6px -2px rgba(0,0,0,.5);
+  background: #0f1116;
+}
+.mini-avatar img {
+  display: block;
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: center 22%;
+  image-rendering: auto;
+  /* NO blur or filter on the actual image */
+}
+.mini-avatar.mercy {
+  background: radial-gradient(circle at 50% 40%, rgba(77,208,140,.55), #0a1410 70%);
+  color: rgba(77,208,140,.95);
+  display: grid; place-items: center;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 700; font-size: 16px;
+}
+.tone-dot {
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  z-index: 2;
+}
+.tone-dot.pain  { background: #E5536A; box-shadow: 0 0 4px rgba(229,83,106,.7); }
+.tone-dot.mercy { background: #4DD08C; box-shadow: 0 0 4px rgba(77,208,140,.7); }
+.card .pct-badge {
+  position: absolute;
+  top: 3px; right: 3px;
+  background: var(--yellow); color: #0a0a0a;
+  font-family: 'General Sans', sans-serif; font-weight: 700;
+  font-size: 7px; padding: 1px 4px;
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.45);
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  z-index: 2;
+}
+.card-label {
+  font-family: 'Outfit', sans-serif; font-weight: 600;
+  font-size: 7px; line-height: 1.1;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  margin-top: auto;
+  text-align: center;
+}
+
+.pointer {
+  position: absolute;
+  top: 2px; bottom: 4px;
+  left: 50%; transform: translateX(-50%);
+  width: 70px;
+  pointer-events: none; z-index: 5;
+}
+.pointer .top-line, .pointer .bot-line {
+  position: absolute; left: 0; right: 0; height: 1px;
+  background: var(--yellow);
+  box-shadow: 0 0 5px rgba(246,226,50,.5);
+}
+.pointer .top-line { top: 0; }
+.pointer .bot-line { bottom: 0; }
+.pointer .arrow-down, .pointer .arrow-up {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0;
+}
+.pointer .arrow-down {
+  top: 0.5px;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-top: 4.5px solid var(--yellow);
+  filter: drop-shadow(0 1px 2px rgba(246,226,50,.4));
+}
+.pointer .arrow-up {
+  bottom: 0.5px;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-bottom: 4.5px solid var(--yellow);
+  filter: drop-shadow(0 -1px 2px rgba(246,226,50,.4));
+}
+
+.fade {
+  position: absolute; top: 0; bottom: 0;
+  width: 42px; pointer-events: none; z-index: 4;
+}
+.fade.left {
+  left: 0;
+  background: linear-gradient(90deg, rgba(10,14,20,.7) 0%, rgba(10,14,20,.4) 30%, rgba(10,14,20,0) 100%);
+}
+.fade.right {
+  right: 0;
+  background: linear-gradient(270deg, rgba(10,14,20,.7) 0%, rgba(10,14,20,.4) 30%, rgba(10,14,20,0) 100%);
+}
+
+/* Progress bar (replaces "Decelerando" caption) */
+.spin-progress {
+  margin-top: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255,255,255,.05);
+  overflow: hidden;
+  position: relative;
+  border: 1px solid rgba(255,255,255,.04);
+}
+.spin-progress-fill {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 0;
+  background: linear-gradient(90deg, rgba(246,226,50,.55), var(--yellow));
+  box-shadow: 0 0 6px rgba(246,226,50,.5);
+  border-radius: 2px;
+  animation: spin-progress 3.6s cubic-bezier(0.15, 0.85, 0.25, 1) forwards;
+}
+@keyframes spin-progress {
+  from { width: 0; }
+  to   { width: 100%; }
+}
+
+/* RESULT ROW ============================================================== */
+.result-row {
+  position: relative;
+  height: 62px; border-radius: 8px;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, rgba(26,17,18,.55) 0%, rgba(40,17,22,.55) 60%, rgba(90,17,23,.5) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255,255,255,.08);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 8px 18px -10px rgba(0,0,0,.65);
+  display: grid;
+  grid-template-columns: 48px 1fr 1px 80px 1px 80px;
+  align-items: center;
+  padding: 0 8px;
+  animation: result-pulse 1s ease-out;
+  transform-origin: center;
+}
+@keyframes result-pulse {
+  0%   { transform: scale(0.985); box-shadow: inset 0 0 0 1px rgba(246,226,50,0.0), 0 8px 18px -10px rgba(0,0,0,.65); }
+  18%  { transform: scale(1.04);  box-shadow: inset 0 0 0 1.5px rgba(246,226,50,0.6), 0 10px 24px -10px rgba(0,0,0,.7), 0 0 18px rgba(246,226,50,.25); }
+  40%  { transform: scale(1.02);  box-shadow: inset 0 0 0 1.2px rgba(246,226,50,0.4), 0 9px 20px -10px rgba(0,0,0,.7), 0 0 10px rgba(246,226,50,.15); }
+  100% { transform: scale(1);     box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 8px 18px -10px rgba(0,0,0,.65); }
+}
+.result-row .right-splash {
+  position: absolute; right: 0; top: 0; bottom: 0;
+  width: 160px;
+  background-size: cover; background-position: center 22%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.4) 30%, #000 80%);
+          mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.4) 30%, #000 80%);
+  opacity: .42;
+  filter: saturate(.85) brightness(.9);
+  z-index: 0;
+}
+.result-row > * { position: relative; z-index: 1; }
+.avatar-wrap { position: relative; width: 38px; height: 38px; margin-left: 2px; }
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%;
+  border: 1.5px solid var(--yellow);
+  box-shadow: 0 0 8px rgba(246,226,50,.3), inset 0 0 0 1.5px #0a0a0a;
+  background-size: cover; background-position: center 22%;
+  overflow: hidden;
+}
+.avatar.no-splash {
+  background: radial-gradient(circle at 50% 40%, rgba(77,208,140,.45), #0a1410 70%);
+  display: grid; place-items: center;
+  font-family: 'General Sans', sans-serif; font-weight: 700;
+  color: rgba(77,208,140,.85); font-size: 16px;
+}
+.name-bubble {
+  position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+  background: var(--yellow); color: #0a0a0a;
+  font-family: 'General Sans', sans-serif; font-weight: 700;
+  font-size: 7.5px;
+  padding: 1.5px 6px 2px;
+  border-radius: 3px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(246,226,50,.4);
+  letter-spacing: 0.02em;
+}
+.name-bubble::after {
+  content: ''; position: absolute;
+  bottom: -3px; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 3px solid transparent;
+  border-right: 3px solid transparent;
+  border-top: 3px solid var(--yellow);
+}
+
+.res-info { padding: 0 8px 0 7px; min-width: 0; }
+.res-info .kicker {
+  font-family: 'General Sans', sans-serif;
+  font-size: 6.5px; font-weight: 700; letter-spacing: 0.32em;
+  text-transform: uppercase; color: var(--yellow);
+  text-shadow: 0 0 5px rgba(246,226,50,.35), 0 1px 2px rgba(0,0,0,.7);
+  margin-bottom: 2px;
+}
+.res-info .ttl {
+  font-family: 'General Sans', sans-serif; font-weight: 700;
+  font-size: 10px; line-height: 1.05; color: #fff;
+  text-transform: uppercase; letter-spacing: 0.03em;
+  text-shadow: var(--tshadow);
+}
+.res-info .desc {
+  margin-top: 2px;
+  font-family: 'Outfit', sans-serif; font-weight: 400;
+  font-size: 7.5px; color: rgba(255,255,255,.72);
+  line-height: 1.3; max-width: 150px;
+  text-shadow: 0 1px 2px rgba(0,0,0,.6);
+}
+.vsep {
+  width: 1px; height: 60%;
+  background: linear-gradient(180deg, transparent, rgba(255,255,255,.16), transparent);
+}
+.res-block { padding: 0 6px; }
+.res-block .lbl {
+  font-family: 'General Sans', sans-serif;
+  font-size: 6.5px; font-weight: 700; letter-spacing: 0.28em;
+  text-transform: uppercase; color: rgba(255,255,255,.55);
+  margin-bottom: 2px;
+  text-shadow: var(--tshadow);
+}
+.res-block .val {
+  font-family: 'General Sans', sans-serif; font-weight: 700;
+  font-size: 9px; color: #fff; line-height: 1;
+  letter-spacing: 0.03em;
+  text-shadow: var(--tshadow);
+}
+.res-block .val.gold { color: var(--yellow); text-shadow: 0 0 8px rgba(246,226,50,.4), 0 1px 2px rgba(0,0,0,.7); }
+
+/* PENDING ============================================================== */
+.pending {
+  position: fixed; left: 14px; bottom: 14px;
+  width: 180px; z-index: 20;
+}
+.pending .head {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 5px;
+}
+.pending .head .ttl {
+  font-family: 'General Sans', sans-serif;
+  font-size: 7px; font-weight: 700; letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.9);
+  text-shadow: 0 1px 3px rgba(0,0,0,.85);
+}
+.pending .head .ttl .seal {
+  display: inline-block; width: 4px; height: 4px;
+  background: var(--yellow); border-radius: 50%;
+  margin-right: 5px; transform: translateY(-1px);
+  box-shadow: 0 0 6px rgba(246,226,50,.55);
+}
+.pending .head .count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 7px; font-weight: 700;
+  color: rgba(255,255,255,.85);
+  background: rgba(10,14,20,.35);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--hairline);
+  padding: 1.5px 5px; border-radius: 3px;
+}
+.pending-row {
+  position: relative; height: 28px;
+  border-radius: 6px; overflow: hidden;
+  background:
+    linear-gradient(90deg, rgba(26,17,18,.35) 0%, rgba(38,16,21,.35) 60%, rgba(90,17,23,.35) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,.06);
+  box-shadow: 0 3px 8px -6px rgba(0,0,0,.55);
+  display: grid;
+  grid-template-columns: 18px 1fr 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+}
+.pending-row + .pending-row { margin-top: 4px; }
+
+/* Active challenge row (highlighted, persistent reminder) */
+.pending-row.active {
+  height: 46px;
+  border-radius: 7px;
+  background:
+    linear-gradient(90deg, rgba(246,226,50,.10) 0%, rgba(246,226,50,.05) 60%, rgba(246,226,50,.02) 100%);
+  border: 1px solid rgba(246,226,50,.28);
+  box-shadow: 0 4px 12px -6px rgba(0,0,0,.5), 0 0 0 1px rgba(246,226,50,.06);
+  grid-template-columns: 26px 1fr 22px;
+  gap: 8px;
+  padding: 0 7px 0 6px;
+  overflow: hidden;
+}
+.pending-row.active .thumb-active {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 1.5px solid var(--yellow);
+  overflow: hidden;
+  box-shadow: 0 0 6px rgba(246,226,50,.4);
+}
+.pending-row.active .thumb-active img {
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: center 22%;
+  filter: saturate(.95);
+}
+.pending-row.active .thumb-mercy {
+  width: 100%; height: 100%;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 40%, rgba(77,208,140,.5), #0a1410 70%);
+  color: rgba(77,208,140,.9);
+  font-family: 'General Sans', sans-serif; font-weight: 700;
+  font-size: 11px;
+}
+.pending-row.active .active-meta { min-width: 0; }
+.pending-row.active .active-kicker {
+  font-family: 'General Sans', sans-serif;
+  font-size: 6.5px; font-weight: 700; letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--yellow);
+  text-shadow: 0 0 5px rgba(246,226,50,.35), 0 1px 2px rgba(0,0,0,.7);
+  line-height: 1;
+}
+.pending-row.active .active-duel {
+  margin-top: 2px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 700; font-size: 9px;
+  color: #fff;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-shadow: var(--tshadow);
+  display: flex; align-items: center; gap: 4px;
+}
+.pending-row.active .duel-trigger { color: var(--yellow); text-shadow: 0 0 8px rgba(246,226,50,.4), 0 1px 2px rgba(0,0,0,.7); }
+.pending-row.active .duel-arrow { color: rgba(255,255,255,.55); font-weight: 500; font-size: 7.5px; }
+.pending-row.active .active-label {
+  margin-top: 2px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500; font-size: 7.5px;
+  color: rgba(255,255,255,.78);
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0,0,0,.6);
+  white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.btn-complete {
+  appearance: none; cursor: pointer;
+  width: 22px; height: 22px;
+  border-radius: 5px;
+  background: var(--yellow);
+  color: #0a0a0a;
+  border: 1px solid var(--yellow);
+  display: grid; place-items: center;
+  box-shadow: 0 0 8px rgba(246,226,50,.3), inset 0 1px 0 rgba(255,255,255,.4);
+  transition: transform .12s ease, filter .15s ease;
+  padding: 0;
+}
+.btn-complete:hover { filter: brightness(1.08); transform: scale(1.06); }
+.btn-complete:active { transform: scale(0.96); }
+.pending-row .thumb {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 1px solid var(--yellow);
+  overflow: hidden;
+  box-shadow: 0 0 5px rgba(246,226,50,.2);
+}
+.pending-row .thumb img {
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: center 22%;
+  filter: saturate(.85);
+}
+.pending-row .nick {
+  font-family: 'General Sans', sans-serif; font-weight: 700;
+  font-size: 8px; color: #fff; line-height: 1;
+  letter-spacing: 0.02em;
+  text-shadow: var(--tshadow);
+}
+.pending-row .sub {
+  margin-top: 1.5px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 6.5px; color: rgba(255,255,255,.7);
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(0,0,0,.6);
+}
+.pending-row .sub b { color: var(--yellow); font-weight: 600; }
+.icons {
+  display: grid;
+  grid-template-columns: 8px 8px;
+  grid-template-rows: 8px 8px;
+  gap: 1px;
+  justify-content: end;
+}
+.icons span {
+  width: 8px; height: 8px;
+  background: rgba(255,255,255,.78);
+  border-radius: 1.5px;
+  display: grid; place-items: center;
+  font-size: 5px; color: #0a0a0a; font-weight: 700;
+  font-family: 'General Sans', sans-serif;
+}
+
+/* DEV PANEL ============================================================== */
+.dev-panel {
+  position: fixed; top: 10px; right: 10px;
+  display: flex; gap: 3px;
+  padding: 3px;
+  background: rgba(10,14,20,.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px -6px rgba(0,0,0,.6);
+  z-index: 60;
+}
+.dev-panel .b {
+  appearance: none; cursor: pointer;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 600; font-size: 7.5px;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: rgba(255,255,255,.85);
+  background: rgba(255,255,255,.04);
+  border: 1px solid var(--hairline);
+  padding: 3px 7px;
+  border-radius: 4px;
+  transition: all .12s ease;
+  text-shadow: var(--tshadow);
+}
+.dev-panel .b:hover {
+  background: rgba(255,255,255,.08);
+  border-color: rgba(246,226,50,.4);
+  color: var(--yellow);
+}
+.dev-panel .b.primary {
+  background: var(--yellow); color: #0a0a0a;
+  border-color: var(--yellow); font-weight: 700;
+  text-shadow: none;
+}
+.dev-panel .b.primary:hover { filter: brightness(1.05); }
+.dev-panel .b:disabled { opacity: .4; cursor: not-allowed; }
+.dev-panel .b.bg-toggle.on {
+  background: rgba(246,226,50,.12);
+  border-color: rgba(246,226,50,.5);
+  color: var(--yellow);
+}
+
+/* CONTROLS (force-winner pill) ============================================ */
+.controls {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: 14px;
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 6px;
+  background: rgba(10,14,20,.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  box-shadow: 0 6px 14px -6px rgba(0,0,0,.6);
+  z-index: 30;
+}
+.controls .lbl {
+  font-family: 'General Sans', sans-serif;
+  font-size: 7px; font-weight: 700; letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.55);
+  padding-left: 5px;
+  text-shadow: var(--tshadow);
+}
+.controls select {
+  appearance: none;
+  background: rgba(255,255,255,.04);
+  border: 1px solid var(--hairline);
+  color: #fff;
+  font-family: 'Outfit', sans-serif;
+  font-size: 8.5px; font-weight: 500;
+  padding: 3px 18px 3px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 12 12'><path d='M3 4.5L6 7.5L9 4.5' stroke='%23F6E232' stroke-width='1.5' fill='none' stroke-linecap='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+}
+.btn-girar {
+  appearance: none; border: none; cursor: pointer;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 700; font-size: 8.5px;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  color: #0a0a0a;
+  background: var(--yellow);
+  padding: 4px 10px;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 1px rgba(246,226,50,.5), 0 0 10px rgba(246,226,50,.3);
+  transition: transform .12s ease, filter .15s ease;
+}
+.btn-girar:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.btn-girar:disabled { filter: saturate(.4) brightness(.7); cursor: not-allowed; }
+.controls .hint {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 7px; color: rgba(255,255,255,.5);
+  padding-right: 4px;
+}
+.controls .hint b {
+  color: var(--yellow); font-weight: 700;
+  background: rgba(246,226,50,.1);
+  padding: 0.5px 3px; border-radius: 2px;
+  border: 1px solid rgba(246,226,50,.3);
+  margin-right: 3px;
+}
+
+body.obs .dev-panel, body.obs .controls { display: none; }
+body.obs::before, body.obs::after { display: none; }
+
+/* =========================================================================
+   ALERT INTRO — small bottom-center pin marker (~2.5s)
+   A discreet HUD badge that rises from below, pulses, then leaves.
+   The gameplay stays visible behind it (no full-screen takeover).
+   Self-contained: in production replace the JSX with
+   <video src="alert.webm" autoplay onEnded={onComplete} />.
+   ========================================================================= */
+.alert-intro {
+  position: fixed;
+  left: 50%;
+  bottom: 110px;
+  transform: translateX(-50%) translateY(120%);
+  z-index: 9999;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 300px;
+  animation: alert-track 2.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes alert-track {
+  /* Slide up with bounce, hold, slide back down + fade */
+  0%   { transform: translateX(-50%) translateY(120%);   opacity: 0; }
+  14%  { transform: translateX(-50%) translateY(-10%);   opacity: 1; }
+  22%  { transform: translateX(-50%) translateY(4%);     opacity: 1; }
+  30%  { transform: translateX(-50%) translateY(0);      opacity: 1; }
+  82%  { transform: translateX(-50%) translateY(0);      opacity: 1; }
+  100% { transform: translateX(-50%) translateY(30%);    opacity: 0; }
+}
+
+/* The spiked-shell icon container */
+.alert-marker {
+  position: relative;
+  width: 110px;
+  height: 110px;
+  animation: marker-pulse 1.4s ease-in-out 0.35s infinite;
+}
+@keyframes marker-pulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(192,35,58,0.55)) drop-shadow(0 0 20px rgba(192,35,58,0.35)); }
+  50%      { transform: scale(1.06); filter: drop-shadow(0 0 22px rgba(192,35,58,0.85)) drop-shadow(0 0 40px rgba(192,35,58,0.5)); }
+}
+.alert-marker svg {
+  width: 100%; height: 100%;
+  display: block;
+}
+
+/* Pulsing aura ring around the marker */
+.alert-marker-aura {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 110px; height: 110px;
+  margin-left: -55px; margin-top: -55px;
+  border-radius: 50%;
+  border: 2px solid rgba(192,35,58,0.5);
+  opacity: 0;
+  animation: marker-aura 1.4s ease-out 0.3s infinite;
+}
+@keyframes marker-aura {
+  0%   { transform: scale(0.85); opacity: 0.7; border-width: 2.5px; }
+  100% { transform: scale(1.7); opacity: 0; border-width: 0.5px; }
+}
+
+/* Two small expanding shockwave rings on entry */
+.alert-marker-shock {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 110px; height: 110px;
+  margin-left: -55px; margin-top: -55px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(246,226,50,0.65);
+  opacity: 0;
+}
+.alert-marker-shock.s1 { animation: marker-shock 1.0s cubic-bezier(0.16, 0.84, 0.44, 1) 0.35s; }
+.alert-marker-shock.s2 { animation: marker-shock 1.0s cubic-bezier(0.16, 0.84, 0.44, 1) 0.60s; border-color: rgba(192,35,58,0.55); }
+@keyframes marker-shock {
+  0%   { opacity: 0;   transform: scale(0.6); }
+  20%  { opacity: 0.85; transform: scale(1.0); }
+  100% { opacity: 0;   transform: scale(2.4); }
+}
+
+/* Caption under the icon */
+.alert-caption {
+  font-family: 'General Sans', sans-serif;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+  color: var(--yellow);
+  text-shadow:
+    0 0 10px rgba(246,226,50,0.6),
+    0 1px 3px rgba(0,0,0,0.95);
+  padding: 4px 12px;
+  background: rgba(10,14,20,0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(246,226,50,0.32);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+  animation: caption-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.5s backwards;
+}
+@keyframes caption-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.alert-caption .pulse-dot {
+  width: 5px; height: 5px;
+  background: var(--yellow);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--yellow);
+  animation: pulse 0.8s ease-in-out infinite;
+}
+
+/* Target nicks below caption (very small) */
+.alert-target-small {
+  font-family: 'General Sans', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow:
+    0 0 10px rgba(0,0,0,0.85),
+    0 1px 3px rgba(0,0,0,0.95);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  animation: caption-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.65s backwards;
+}
+.alert-target-small .nick-trigger { color: var(--yellow); text-shadow: 0 0 8px rgba(246,226,50,0.55), 0 1px 3px rgba(0,0,0,0.9); }
+.alert-target-small .arrow { color: rgba(255,255,255,0.55); font-weight: 500; font-size: 10px; }
+
+/* =========================================================================
+   SHELL INTRO — fullscreen "approaching object" animation (~2.2s)
+   Plays BEFORE the carrusel when the user fires a new spin. Small object
+   appears far away, accelerates toward camera, slams against the screen
+   with flash + screen-shake, then dissolves into the existing carrusel
+   sequence. Inspired by the Mario Kart blue-shell incoming warning.
+   Driven entirely from a vanilla-JS module at the bottom of this file
+   (see "=== SHELL INTRO FULLSCREEN ==="). Easy to swap for a .webm asset.
+   ========================================================================= */
+.shell-intro-root {
+  position: fixed; inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+.shell-intro-root[hidden] { display: none; }
+
+.shell-intro-vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 75% 75% at 50% 50%, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.92) 80%);
+  opacity: 0;
+  animation: shellIntro_vignette 2800ms ease-out forwards;
+}
+@keyframes shellIntro_vignette {
+  0%   { opacity: 0; }
+  7%   { opacity: 0.85; }
+  89%  { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+/* Full-bleed white flash overlay — rises into impact at t≈2200ms, decays by 2500ms */
+.shell-intro-flash, .shell-flash {
+  position: absolute; inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  animation: shellIntro_flash 2800ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+@keyframes shellIntro_flash {
+  0%, 75% { opacity: 0; }
+  78.5%   { opacity: 1; }
+  89%     { opacity: 0; }
+  100%    { opacity: 0; }
+}
+
+.shell-intro-stage {
+  position: absolute; left: 50%; top: 50%;
+  width: min(38vw, 520px); height: min(38vw, 520px);
+  margin-left: calc(min(38vw, 520px) / -2);
+  margin-top:  calc(min(38vw, 520px) / -2);
+  will-change: transform, filter, opacity;
+  opacity: 0;
+  filter: blur(1px);
+  transform: translate3d(0, -25vh, 0) scale(0.04);
+  animation: shellIntro_approach 2800ms linear forwards;
+  perspective: 900px;
+  perspective-origin: 50% 35%;
+}
+.shell-intro-stage video {
+  width: 100%; height: 100%;
+  display: block;
+  filter:
+    drop-shadow(0 14px 32px rgba(0,0,0,0.55))
+    drop-shadow(0 0 26px rgba(61,169,255,0.5))
+    drop-shadow(0 0 38px rgba(246,200,66,0.22));
+}
+
+/*
+  Timeline (2800ms total, impactAt 2200ms) — Mario-Kart-style approach:
+  parent drives scale + translateY + opacity + blur. Rotation lives on
+  inner yaw/wobble/float wrappers; horizontal zig-zag lives on .shell-zigzag.
+  ─────────────────────────────────────────────────────────────────────────
+    0ms ( 0%   )  hidden, tiny dot, very high (off-axis)
+  200ms ( 7%   )  fade-in starts (faint distant speck, opacity .6)
+  900ms (32%   )  distance phase done, still tiny (scale .04, -25vh)
+ 1600ms (57%   )  slow approach done (scale .25, -8vh, blur clears)
+ 2100ms (75%   )  acceleration end (scale 1.6, motion blur 8px)
+ 2200ms (78.5% )  IMPACT — scale 2.4, blur 12px, flash + shake
+ 2300ms (82%   )  shell vanishes behind flash
+ 2500ms (89%   )  post-impact dissipation (flash + shockwaves done)
+ 2800ms (100%  )  fully cleared, hands off to the carrusel
+  Per-segment easing via animation-timing-function on keyframes; the
+  acceleration uses cubic-bezier(.7,.0,.85,.2) for a sudden lunge feel.
+*/
+@keyframes shellIntro_approach {
+  0%    { opacity: 0;   filter: blur(1px);  transform: translate3d(0, -25vh, 0) scale(0.04); animation-timing-function: ease-out; }
+  7%    { opacity: 0.6; filter: blur(1px);  transform: translate3d(0, -25vh, 0) scale(0.04); animation-timing-function: linear; }
+  32%   { opacity: 0.6; filter: blur(1px);  transform: translate3d(0, -25vh, 0) scale(0.04); animation-timing-function: cubic-bezier(0.35, 0, 0.65, 1); }
+  57%   { opacity: 1;   filter: blur(0);    transform: translate3d(0,  -8vh, 0) scale(0.25); animation-timing-function: cubic-bezier(0.7, 0, 0.85, 0.2); }
+  75%   { opacity: 1;   filter: blur(8px);  transform: translate3d(0,    0, 0) scale(1.6);  animation-timing-function: cubic-bezier(0.4, 0, 0.7, 0.2); }
+  78.5% { opacity: 1;   filter: blur(12px); transform: translate3d(0,    0, 0) scale(2.4);  animation-timing-function: ease-out; }
+  82%   { opacity: 0;   filter: blur(14px); transform: translate3d(0,    0, 0) scale(2.8);  animation-timing-function: linear; }
+  100%  { opacity: 0;   filter: blur(14px); transform: translate3d(0,    0, 0) scale(2.8); }
+}
+
+/* Horizontal zig-zag during distance + slow-approach (attenuates by 57%) */
+.shell-zigzag {
+  width: 100%; height: 100%;
+  animation: shellIntro_zigzag 2800ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes shellIntro_zigzag {
+  0%   { transform: translateX(0); }
+  7%   { transform: translateX(6vw); }
+  14%  { transform: translateX(-6vw); }
+  21%  { transform: translateX(5vw); }
+  28%  { transform: translateX(-5vw); }
+  35%  { transform: translateX(3vw); }
+  42%  { transform: translateX(-2vw); }
+  50%  { transform: translateX(1vw); }
+  57%  { transform: translateX(0); }
+  100% { transform: translateX(0); }
+}
+
+/* Inner motion layers — independent oscillations stacked on the trajectory.
+   Each one targets a single transform component so they compose cleanly
+   without overwriting each other. Periods are intentionally incommensurate
+   for an organic "flying object" feel. */
+.shell-float, .shell-yaw, .shell-wobble {
+  width: 100%; height: 100%;
+  transform-style: preserve-3d;
+}
+.shell-float {
+  animation: shellIntro_float 1300ms ease-in-out infinite alternate;
+}
+@keyframes shellIntro_float {
+  0%   { transform: translateY(-2vh); }
+  100% { transform: translateY( 2vh); }
+}
+.shell-yaw {
+  animation: shellIntro_yaw 1100ms ease-in-out infinite alternate;
+}
+@keyframes shellIntro_yaw {
+  0%   { transform: rotateY(-25deg); }
+  100% { transform: rotateY( 25deg); }
+}
+.shell-wobble {
+  animation: shellIntro_wobbleZ 740ms ease-in-out infinite alternate;
+}
+@keyframes shellIntro_wobbleZ {
+  0%   { transform: rotate(-6deg); }
+  100% { transform: rotate( 6deg); }
+}
+
+/* Stacked layers: 3 motion-blur trail copies behind the main shell. */
+.shell-content {
+  position: relative;
+  width: 100%; height: 100%;
+}
+.shell-trail, .shell-main {
+  position: absolute; inset: 0;
+}
+.shell-trail svg, .shell-main svg {
+  width: 100%; height: 100%;
+  display: block;
+}
+.shell-main { z-index: 4; }
+.shell-main svg {
+  filter:
+    drop-shadow(0 14px 32px rgba(0,0,0,0.55))
+    drop-shadow(0 0 26px rgba(61,169,255,0.55))
+    drop-shadow(0 0 38px rgba(246,200,66,0.25));
+}
+/* Base offsets/scales static; opacity gets boosted during the acceleration
+   phase (57% → 75%) so the trails read as motion smear when the shell lunges. */
+.shell-trail-1 {
+  transform: translate(0, -4%)  scale(0.92);
+  opacity: 0.45;
+  filter: blur(2px);
+  z-index: 3;
+  animation: shellIntro_trail1 2800ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.shell-trail-2 {
+  transform: translate(0, -10%) scale(0.82);
+  opacity: 0.25;
+  filter: blur(4px);
+  z-index: 2;
+  animation: shellIntro_trail2 2800ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.shell-trail-3 {
+  transform: translate(0, -16%) scale(0.72);
+  opacity: 0.13;
+  filter: blur(6px);
+  z-index: 1;
+  animation: shellIntro_trail3 2800ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes shellIntro_trail1 {
+  0%, 57% { opacity: 0.45; }
+  75%     { opacity: 0.95; }
+  78.5%   { opacity: 0.70; }
+  82%     { opacity: 0;    }
+  100%    { opacity: 0;    }
+}
+@keyframes shellIntro_trail2 {
+  0%, 57% { opacity: 0.25; }
+  75%     { opacity: 0.55; }
+  78.5%   { opacity: 0.40; }
+  82%     { opacity: 0;    }
+  100%    { opacity: 0;    }
+}
+@keyframes shellIntro_trail3 {
+  0%, 57% { opacity: 0.13; }
+  75%     { opacity: 0.30; }
+  78.5%   { opacity: 0.20; }
+  82%     { opacity: 0;    }
+  100%    { opacity: 0;    }
+}
+
+/* Screen shake — applied to #root at impact (~240ms, strong ±18px) */
+#root.shell-shake {
+  animation: shellIntro_shake 240ms cubic-bezier(.36,.07,.19,.97);
+}
+@keyframes shellIntro_shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-18px, 10px, 0) rotate(-0.7deg); }
+  30% { transform: translate3d( 18px, -8px, 0) rotate( 0.7deg); }
+  45% { transform: translate3d(-14px, -10px, 0) rotate(-0.5deg); }
+  60% { transform: translate3d( 12px,  8px, 0) rotate( 0.4deg); }
+  75% { transform: translate3d( -7px,  4px, 0) rotate(-0.2deg); }
+  90% { transform: translate3d(  3px, -2px, 0) rotate( 0.1deg); }
+}
+
+/* Skip hint pill (bottom-right during intro) */
+.shell-skip-hint {
+  position: absolute; right: 18px; bottom: 18px;
+  font-family: 'General Sans', sans-serif;
+  font-weight: 600; font-size: 9.5px;
+  letter-spacing: 0.24em; text-transform: uppercase;
+  color: rgba(255,255,255,0.78);
+  text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+  padding: 5px 10px;
+  background: rgba(10,14,20,0.55);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+  animation: shellIntro_hintFade 2800ms ease-in-out forwards;
+}
+@keyframes shellIntro_hintFade {
+  0%   { opacity: 0; }
+  16%  { opacity: 1; }
+  68%  { opacity: 1; }
+  85%  { opacity: 0; }
+  100% { opacity: 0; }
+}
+.shell-skip-hint b {
+  color: var(--yellow); font-weight: 700;
+  background: rgba(246,226,50,0.1);
+  padding: 1px 5px; border-radius: 3px;
+  border: 1px solid rgba(246,226,50,0.3);
+  margin-right: 6px;
+}
+
+/* Impact particles — burst from center at t = impactAt (2200ms) */
+.shell-particles {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.shell-particles span {
+  position: absolute; left: 50%; top: 50%;
+  width: 7px; height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  background: var(--yellow);
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(246,226,50,0.85);
+  opacity: 0;
+  animation: shellIntro_particle 700ms ease-out forwards;
+  animation-delay: 2200ms;
+}
+@keyframes shellIntro_particle {
+  0%   { opacity: 1; transform: translate(0, 0) scale(1.2); }
+  100% { opacity: 0; transform: translate(var(--px, 0), var(--py, 0)) scale(0.2); }
+}
+.shell-particles span:nth-child(1)  { --px:  320px; --py: -220px; }
+.shell-particles span:nth-child(2)  { --px: -310px; --py: -200px; }
+.shell-particles span:nth-child(3)  { --px:  260px; --py:  260px; }
+.shell-particles span:nth-child(4)  { --px: -280px; --py:  240px; }
+.shell-particles span:nth-child(5)  { --px:  380px; --py:   50px; }
+.shell-particles span:nth-child(6)  { --px: -400px; --py:   70px; background: #3da9ff; box-shadow: 0 0 10px rgba(61,169,255,0.85); }
+.shell-particles span:nth-child(7)  { --px:  160px; --py: -360px; background: #3da9ff; box-shadow: 0 0 10px rgba(61,169,255,0.85); }
+.shell-particles span:nth-child(8)  { --px: -180px; --py:  380px; }
+.shell-particles span:nth-child(9)  { --px:   70px; --py: -420px; }
+.shell-particles span:nth-child(10) { --px:  -90px; --py:  420px; background: #3da9ff; box-shadow: 0 0 10px rgba(61,169,255,0.85); }
+.shell-particles span:nth-child(11) { --px:  450px; --py: -120px; }
+.shell-particles span:nth-child(12) { --px: -460px; --py:  140px; background: #3da9ff; box-shadow: 0 0 10px rgba(61,169,255,0.85); }
+
+/* Shockwave rings — 3 expand outward from center, staggered starts after impact. */
+.shell-shockwave-ring {
+  position: absolute; left: 50%; top: 50%;
+  width: 220px; height: 220px;
+  margin-left: -110px; margin-top: -110px;
+  border-radius: 50%;
+  border: 3px solid;
+  opacity: 0;
+  pointer-events: none;
+}
+.shell-shockwave-ring.r1 { border-color: rgba(61,169,255,0.85); box-shadow: 0 0 30px rgba(61,169,255,0.5); animation: shellIntro_ring 700ms ease-out 2200ms forwards; }
+.shell-shockwave-ring.r2 { border-color: rgba(246,200,66,0.75); box-shadow: 0 0 30px rgba(246,200,66,0.45); animation: shellIntro_ring 750ms ease-out 2280ms forwards; }
+.shell-shockwave-ring.r3 { border-color: rgba(255,255,255,0.7);  box-shadow: 0 0 30px rgba(255,255,255,0.4); animation: shellIntro_ring 720ms ease-out 2360ms forwards; }
+@keyframes shellIntro_ring {
+  0%   { opacity: 0.95; transform: scale(0.15); border-width: 5px; }
+  20%  { opacity: 0.90; transform: scale(0.55); border-width: 4px; }
+  100% { opacity: 0;    transform: scale(7);    border-width: 0.4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-intro-root,
+  .shell-intro-vignette,
+  .shell-intro-stage,
+  .shell-zigzag,
+  .shell-float, .shell-yaw, .shell-wobble,
+  .shell-trail, .shell-main,
+  .shell-skip-hint,
+  .shell-particles,
+  .shell-shockwave-ring { display: none !important; }
+  .shell-intro-flash, .shell-flash {
+    animation: shellIntro_flashReduced 600ms ease-out forwards !important;
+  }
+  @keyframes shellIntro_flashReduced {
+    0%   { opacity: 0; }
+    25%  { opacity: 0.85; }
+    100% { opacity: 0; }
+  }
+  #root.shell-shake { animation: none !important; }
+}
+
+/* =========================================================================
+   SHELL TOAST — pre-intro broadcast notification.
+   Slides in from top-right ("<player> ha conseguido una concha azul"),
+   holds for ~3s with a pulsing glow, slides out. Used by backend / dev
+   button BEFORE the fullscreen intro. Optional auto-chain to intro via
+   SHELL_INTRO.chainToIntro.
+   ========================================================================= */
+.shell-toast {
+  position: fixed;
+  top: 56px; right: 14px;
+  width: 340px;
+  z-index: 9500;
+  pointer-events: none;
+  border-radius: 14px;
+  padding: 12px 14px 16px;
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(61,169,255,0.22) 0%, transparent 58%),
+    linear-gradient(135deg, #0b1530 0%, #1a2548 100%);
+  border: 2px solid transparent;
+  box-shadow:
+    0 0 0 1px rgba(125,209,255,0.55),
+    0 0 0 2px rgba(246,200,66,0.35),
+    inset 0 0 18px rgba(61,169,255,0.12),
+    0 14px 32px -10px rgba(0,0,0,0.8),
+    0 0 28px rgba(61,169,255,0.4),
+    0 0 40px rgba(246,200,66,0.18);
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 14px;
+  align-items: center;
+  transform: translateX(110%) scale(0.92);
+  opacity: 0;
+  overflow: hidden;
+  animation: shellToast_life 3900ms ease forwards;
+}
+@keyframes shellToast_life {
+  0%      { transform: translateX(110%) scale(0.92); opacity: 0; }
+  9%      { transform: translateX(-3%)  scale(1.03); opacity: 1; }
+  12.31%  { transform: translateX(0)    scale(1);    opacity: 1; }
+  89.23%  { transform: translateX(0)    scale(1);    opacity: 1; }
+  100%    { transform: translateX(110%) scale(0.96); opacity: 0; }
+}
+.shell-toast::after {
+  content: '';
+  position: absolute; inset: -8px;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(61,169,255,0.28), transparent 65%),
+    radial-gradient(ellipse at 50% 50%, rgba(246,200,66,0.16), transparent 70%);
+  z-index: -1;
+  pointer-events: none;
+  animation: shellToast_glow 1.6s ease-in-out infinite;
+}
+@keyframes shellToast_glow {
+  0%, 100% { opacity: 0.45; }
+  50%      { opacity: 1; }
+}
+.shell-toast-icon {
+  width: 56px; height: 56px;
+  position: relative;
+  animation: shellToast_iconWobble 600ms ease-in-out infinite alternate;
+}
+@keyframes shellToast_iconWobble {
+  0%   { transform: rotate(-4deg) scale(1); }
+  100% { transform: rotate( 4deg) scale(1.04); }
+}
+.shell-toast-icon svg {
+  width: 100%; height: 100%;
+  display: block;
+  filter:
+    drop-shadow(0 4px 10px rgba(0,0,0,0.5))
+    drop-shadow(0 0 10px rgba(61,169,255,0.55));
+}
+.shell-toast-text {
+  display: flex; flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.shell-toast-kicker {
+  font-family: 'General Sans', sans-serif;
+  font-weight: 700; font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #f5c842;
+  text-shadow: 0 0 10px rgba(246,200,66,0.5);
+}
+.shell-toast-line {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700; font-size: 16px;
+  color: #fff;
+  line-height: 1.25;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.7);
+}
+.shell-toast-line .player      { color: #f5c842; text-shadow: 0 0 8px rgba(246,200,66,0.5); }
+.shell-toast-line .blue-bright { color: #7ed1ff; text-shadow: 0 0 10px rgba(125,209,255,0.6); }
+.shell-toast-progress {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 3px;
+  background: rgba(0,0,0,0.45);
+  overflow: hidden;
+}
+.shell-toast-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #f5c842, #fff3a6, #f5c842);
+  box-shadow: 0 0 8px rgba(246,200,66,0.6);
+  transform-origin: left;
+  animation: shellToast_progress 3500ms linear forwards;
+}
+@keyframes shellToast_progress {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell-toast { animation: none; transform: none; opacity: 1; }
+  .shell-toast::after,
+  .shell-toast-icon,
+  .shell-toast-progress-fill { animation: none; }
+}
+</style>
+</head>
+<body class="preview">
+<div id="root"></div>
+<div id="shell-intro-root" class="shell-intro-root" hidden></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/framer-motion@11.18.2/dist/framer-motion.js"></script>
+<script type="text/babel" src="overlay-v6.js" data-presets="react"></script>
+<script>
+(function(){
+  if (new URLSearchParams(location.search).get('obs')==='1'){
+    document.body.classList.remove('preview');
+    document.body.classList.add('obs');
+  }
+})();
+
+// Background image cascade — primary is the project-internal gameplay screenshot.
+// External URLs remain as fallback. Exposed as window.__bgCascade so the BG toggle in React can call it.
+(function(){
+  const urls = [
+    'assets/bg-gameplay.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/League_of_Legends_Gameplay_Screenshot.png/1280px-League_of_Legends_Gameplay_Screenshot.png',
+    'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1920&q=80',
+    'https://images.unsplash.com/photo-1493711662062-fa541adb3fc8?w=1920&q=80',
+    'https://picsum.photos/seed/leagueoflegends/1920/1080'
+  ];
+  let chosenUrl = null;
+  function applyBg(){
+    if (!chosenUrl) return;
+    if (!document.body.classList.contains('preview')) return;
+    document.body.style.backgroundImage =
+      "linear-gradient(rgba(0,0,0,0.30), rgba(0,0,0,0.40)), url('" + chosenUrl + "')";
+    document.body.style.backgroundSize = 'cover';
+    document.body.style.backgroundPosition = 'center';
+    document.body.style.backgroundRepeat = 'no-repeat';
+    document.body.classList.add('has-bg');
+  }
+  function clearBg(){
+    document.body.style.backgroundImage = '';
+    document.body.style.backgroundSize = '';
+    document.body.style.backgroundPosition = '';
+    document.body.style.backgroundRepeat = '';
+    document.body.classList.remove('has-bg');
+  }
+  function tryNext(i){
+    if (i >= urls.length){
+      console.log('[bg] all candidates failed, keeping gradient fallback');
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      chosenUrl = urls[i];
+      console.log('[bg] loaded:', chosenUrl);
+      applyBg();
+    };
+    img.onerror = () => {
+      console.log('[bg] failed:', urls[i]);
+      tryNext(i + 1);
+    };
+    img.src = urls[i];
+  }
+  window.__bgCascade = { apply: applyBg, clear: clearBg, get url(){ return chosenUrl; } };
+  tryNext(0);
+})();
+</script>
+
+<script>
+// =========================================================================
+// === SHELL INTRO FULLSCREEN ===
+// Self-contained vanilla-JS module. Plays a ~2.2s fullscreen "approaching
+// object" animation right before the carrusel starts. Hooks into existing
+// DOM buttons (DISPARAR / GIRAR RULETA) and the R hotkey via capture-phase
+// event listeners — does NOT modify overlay-v6.js.
+//
+// TO SWAP IN A REAL .webm WHEN MOTION DELIVERS IT:
+//   Set SHELL_INTRO.videoSrc to the asset path (e.g. 'assets/shell-intro.webm').
+//   The module will render a <video autoplay muted playsinline> at fullscreen
+//   instead of the SVG placeholder. Match SHELL_INTRO.duration to the webm.
+//
+// TODO: sustituir el SVG dorado por .webm con alpha de la concha/símbolo
+//       final cuando lo entregue motion. Cambiar SHELL_INTRO.videoSrc.
+// =========================================================================
+(function () {
+  'use strict';
+
+  const SHELL_INTRO = {
+    enabled: true,
+    videoSrc: null,        // p.ej. 'assets/shell-intro.webm'
+    duration: 2800,        // ms total de la intro
+    impactAt: 2200,        // ms del momento de impacto (flash + shake)
+    chainToIntro: false,   // si true, la toast encadena con esta intro
+  };
+
+  // Toast notification ("<player> ha conseguido una concha azul") shown
+  // before the intro. Exposed via window.shellToast_show(player) so the
+  // backend can fire it. The dev-panel TOAST button uses this config.
+  const SHELL_TOAST = {
+    enabled: true,
+    duration: 3900,        // ms total (slide-in + hold + slide-out)
+    slideOutAt: 3480,      // ms en que arranca el slide-out
+    demoPlayer: 'PELUKASS',// nombre por defecto del demo button
+  };
+
+  const root = document.getElementById('shell-intro-root');
+  if (!root) return;
+
+  const prefersReduced = window.matchMedia
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- Markup builders ----------
+  function buildStage() {
+    let stageInner;
+    if (SHELL_INTRO.videoSrc) {
+      stageInner = videoStage(SHELL_INTRO.videoSrc);
+    } else {
+      const shape = shellShapeSvg();
+      stageInner =
+        shellDefsSvg() +
+        '<div class="shell-zigzag">' +
+          '<div class="shell-float">' +
+            '<div class="shell-yaw">' +
+              '<div class="shell-wobble">' +
+                '<div class="shell-content">' +
+                  '<div class="shell-trail shell-trail-3">' + shape + '</div>' +
+                  '<div class="shell-trail shell-trail-2">' + shape + '</div>' +
+                  '<div class="shell-trail shell-trail-1">' + shape + '</div>' +
+                  '<div class="shell-main">'                + shape + '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+    let particles = '';
+    for (let i = 0; i < 12; i++) particles += '<span></span>';
+    root.innerHTML =
+      '<div class="shell-intro-vignette"></div>' +
+      '<div class="shell-intro-stage">' + stageInner + '</div>' +
+      '<div class="shell-particles">' + particles + '</div>' +
+      '<div class="shell-shockwave-ring r1"></div>' +
+      '<div class="shell-shockwave-ring r2"></div>' +
+      '<div class="shell-shockwave-ring r3"></div>' +
+      '<div class="shell-intro-flash"></div>' +
+      '<div class="shell-skip-hint"><b>Espacio</b>Skip</div>';
+  }
+
+  function videoStage(src) {
+    return '<video src="' + src + '" autoplay muted playsinline ' +
+           'style="width:100%;height:100%;object-fit:contain;"></video>';
+  }
+
+  // Hidden defs SVG — gradients shared across the 4 shape copies (main +
+  // 3 trails) so we don't repeat <defs> blocks and dirty up the DOM.
+  function shellDefsSvg() {
+    return [
+      '<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">',
+        '<defs>',
+          '<radialGradient id="shellDome" cx="42%" cy="34%" r="68%">',
+            '<stop offset="0%"   stop-color="#7ed1ff"/>',
+            '<stop offset="35%"  stop-color="#3da9ff"/>',
+            '<stop offset="75%"  stop-color="#1a5db8"/>',
+            '<stop offset="100%" stop-color="#0b2a55"/>',
+          '</radialGradient>',
+          '<linearGradient id="shellSkirt" x1="50%" y1="0%" x2="50%" y2="100%">',
+            '<stop offset="0%"   stop-color="#0b2a55"/>',
+            '<stop offset="100%" stop-color="#08172f"/>',
+          '</linearGradient>',
+          '<linearGradient id="shellSpike" x1="0%" y1="0%" x2="0%" y2="100%">',
+            '<stop offset="0%"   stop-color="#fff3a6"/>',
+            '<stop offset="55%"  stop-color="#f5c842"/>',
+            '<stop offset="100%" stop-color="#9a7a14"/>',
+          '</linearGradient>',
+          '<radialGradient id="shellHi" cx="32%" cy="22%" r="38%">',
+            '<stop offset="0%"   stop-color="rgba(255,255,255,0.85)"/>',
+            '<stop offset="100%" stop-color="rgba(255,255,255,0)"/>',
+          '</radialGradient>',
+          '<radialGradient id="shellAura" cx="50%" cy="58%" r="62%">',
+            '<stop offset="55%"  stop-color="rgba(0,0,0,0)"/>',
+            '<stop offset="78%"  stop-color="rgba(61,169,255,0.35)"/>',
+            '<stop offset="92%"  stop-color="rgba(246,200,66,0.18)"/>',
+            '<stop offset="100%" stop-color="rgba(0,0,0,0)"/>',
+          '</radialGradient>',
+        '</defs>',
+      '</svg>'
+    ].join('');
+  }
+
+  // Generic spiked-shell placeholder. NOT the official Nintendo blue shell:
+  // blue domed body + stubby gold spikes + giant SoloQ "S" on the dome +
+  // white croissant highlight + dark skirt + ground shadow. Designed to be
+  // unambiguously branded and dropped in favour of the .webm when ready.
+  function shellShapeSvg() {
+    return [
+      '<svg viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">',
+        // Outer aura halo
+        '<ellipse cx="120" cy="115" rx="118" ry="88" fill="url(#shellAura)"/>',
+        // Back spike (drawn first, dome will obscure most of it)
+        '<polygon points="120,12 113,40 127,40" fill="#9a7a14" stroke="#1a0a0a" stroke-width="1"/>',
+        // Dark skirt around the dome base
+        '<ellipse cx="120" cy="146" rx="98" ry="22" fill="url(#shellSkirt)" stroke="#040b18" stroke-width="2"/>',
+        // Main dome (3/4 perspective ellipse)
+        '<ellipse cx="120" cy="103" rx="96" ry="62" fill="url(#shellDome)" stroke="#040b18" stroke-width="2.5"/>',
+        // Front-center spike (tallest visible)
+        '<polygon points="120,22 108,58 132,58" fill="url(#shellSpike)" stroke="#1a0a0a" stroke-width="1.4" stroke-linejoin="round"/>',
+        // Front-left spike (stub)
+        '<polygon points="64,42 60,72 82,68" fill="url(#shellSpike)" stroke="#1a0a0a" stroke-width="1.4" stroke-linejoin="round"/>',
+        // Front-right spike (stub)
+        '<polygon points="176,42 158,68 180,72" fill="url(#shellSpike)" stroke="#1a0a0a" stroke-width="1.4" stroke-linejoin="round"/>',
+        // Specular highlight (white croissant top-left of dome)
+        '<path d="M 54 80 Q 70 50 105 50 Q 90 65 76 88 Q 62 100 54 80 Z" fill="url(#shellHi)" opacity="0.9"/>',
+        // Inner branding panel (darker ellipse to hold the S)
+        '<ellipse cx="120" cy="108" rx="44" ry="32" fill="rgba(0,0,0,0.22)" stroke="rgba(0,0,0,0.4)" stroke-width="0.5"/>',
+        // Big "S" — gold fill with black stroke underneath (paint-order)
+        '<text x="120" y="128" font-family="\'General Sans\', sans-serif" font-weight="700" font-size="56" text-anchor="middle" fill="#f5c842" stroke="#0a0a0a" stroke-width="2" paint-order="stroke" style="letter-spacing:-0.04em;">S</text>',
+        // Small brand text under the S
+        '<text x="120" y="142" font-family="\'General Sans\', sans-serif" font-weight="700" font-size="5.5" letter-spacing="2" text-anchor="middle" fill="rgba(255,255,255,0.6)">SOLOQ CHALLENGE</text>',
+        // Ground shadow under the skirt
+        '<ellipse cx="120" cy="180" rx="76" ry="6" fill="rgba(0,0,0,0.5)" opacity="0.6"/>',
+      '</svg>'
+    ].join('');
+  }
+
+  // ---------- TOAST MODULE ----------
+  // Mini variant of the shell SVG used inside the toast (56x56). Skips the
+  // "S" centerpiece + branding text + ground shadow so it reads cleanly at
+  // small size. Reuses the same gradient IDs from shellDefsSvg().
+  function shellMiniSvg() {
+    return [
+      '<svg viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">',
+        '<ellipse cx="120" cy="115" rx="118" ry="88" fill="url(#shellAura)"/>',
+        '<polygon points="120,12 113,40 127,40" fill="#9a7a14" stroke="#1a0a0a" stroke-width="1"/>',
+        '<ellipse cx="120" cy="146" rx="98" ry="22" fill="url(#shellSkirt)" stroke="#040b18" stroke-width="2"/>',
+        '<ellipse cx="120" cy="103" rx="96" ry="62" fill="url(#shellDome)" stroke="#040b18" stroke-width="2.5"/>',
+        '<polygon points="120,22 108,58 132,58" fill="url(#shellSpike)" stroke="#1a0a0a" stroke-width="1.4" stroke-linejoin="round"/>',
+        '<polygon points="64,42 60,72 82,68" fill="url(#shellSpike)" stroke="#1a0a0a" stroke-width="1.4" stroke-linejoin="round"/>',
+        '<polygon points="176,42 158,68 180,72" fill="url(#shellSpike)" stroke="#1a0a0a" stroke-width="1.4" stroke-linejoin="round"/>',
+        '<path d="M 54 80 Q 70 50 105 50 Q 90 65 76 88 Q 62 100 54 80 Z" fill="url(#shellHi)" opacity="0.9"/>',
+      '</svg>'
+    ].join('');
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+    });
+  }
+
+  function buildToastInner(playerName) {
+    return shellDefsSvg() +
+      '<div class="shell-toast-icon">' + shellMiniSvg() + '</div>' +
+      '<div class="shell-toast-text">' +
+        '<div class="shell-toast-kicker">\u00a1Nueva Concha Azul!</div>' +
+        '<div class="shell-toast-line">' +
+          '<span class="player">' + escapeHtml(playerName) + '</span>' +
+          '<span> ha conseguido una </span>' +
+          '<span class="blue-bright">concha azul</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="shell-toast-progress"><div class="shell-toast-progress-fill"></div></div>';
+  }
+
+  let toastEl = null;
+  let toastTimers = [];
+  function clearToastTimers() {
+    for (let i = 0; i < toastTimers.length; i++) clearTimeout(toastTimers[i]);
+    toastTimers = [];
+  }
+  function hideToast() {
+    clearToastTimers();
+    if (toastEl && toastEl.parentNode) toastEl.parentNode.removeChild(toastEl);
+    toastEl = null;
+  }
+  function showToast(playerName) {
+    if (!SHELL_TOAST.enabled) return;
+    hideToast();
+    const name = (playerName || SHELL_TOAST.demoPlayer || 'JUGADOR') + '';
+    const el = document.createElement('div');
+    el.className = 'shell-toast';
+    el.innerHTML = buildToastInner(name.toUpperCase());
+    document.body.appendChild(el);
+    toastEl = el;
+    void el.offsetWidth;
+
+    toastTimers.push(setTimeout(function () {
+      hideToast();
+      // Optional chain into the fullscreen intro 800ms after the toast leaves.
+      if (SHELL_INTRO.chainToIntro) {
+        toastTimers.push(setTimeout(function () { play(); }, 800));
+      }
+    }, SHELL_TOAST.duration));
+  }
+  // Public API for backend / external triggers.
+  window.shellToast_show = showToast;
+
+  // ---------- Playback engine ----------
+  let activeTimers = [];
+  let onCompleteCb = null;
+  let isPlaying = false;
+
+  function clearTimers() {
+    for (let i = 0; i < activeTimers.length; i++) clearTimeout(activeTimers[i]);
+    activeTimers = [];
+  }
+
+  function teardown() {
+    isPlaying = false;
+    root.hidden = true;
+    root.innerHTML = '';
+    const appRoot = document.getElementById('root');
+    if (appRoot) appRoot.classList.remove('shell-shake');
+    window.removeEventListener('keydown', onSkipKey, true);
+  }
+
+  function finishEarly() {
+    if (!isPlaying) return;
+    clearTimers();
+    const cb = onCompleteCb;
+    onCompleteCb = null;
+    teardown();
+    if (cb) cb();
+  }
+
+  function onSkipKey(e) {
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      finishEarly();
+    }
+  }
+
+  function play(onComplete) {
+    if (isPlaying) return;
+    if (prefersReduced) {
+      // Respect user preference — skip intro entirely.
+      if (onComplete) onComplete();
+      return;
+    }
+    isPlaying = true;
+    onCompleteCb = onComplete || null;
+    buildStage();
+    root.hidden = false;
+    void root.offsetWidth; // force reflow so CSS animations restart
+
+    // Screen shake on #root at impact.
+    const appRoot = document.getElementById('root');
+    activeTimers.push(setTimeout(function () {
+      if (appRoot) {
+        appRoot.classList.add('shell-shake');
+        activeTimers.push(setTimeout(function () {
+          if (appRoot) appRoot.classList.remove('shell-shake');
+        }, 300));
+      }
+    }, SHELL_INTRO.impactAt));
+
+    // Spacebar skip during intro.
+    window.addEventListener('keydown', onSkipKey, true);
+
+    // End-of-animation hand-off.
+    activeTimers.push(setTimeout(function () {
+      const cb = onCompleteCb;
+      onCompleteCb = null;
+      teardown();
+      if (cb) cb();
+    }, SHELL_INTRO.duration));
+  }
+
+  // Public API for debugging / external triggers.
+  window.__shellIntro = {
+    play: play,
+    isPlaying: function () { return isPlaying; },
+    config: SHELL_INTRO,
+  };
+
+  // ---------- Click + hotkey interception ----------
+  // Capture-phase listeners run BEFORE React's bubble-phase root delegation,
+  // so we can stopImmediatePropagation, play the intro, and re-fire the
+  // button click afterward to let React run its usual handler.
+  let bypass = false;
+  function shouldIntercept() {
+    return SHELL_INTRO.enabled && !bypass && !isPlaying && !prefersReduced;
+  }
+
+  function reFireButton(btn) {
+    bypass = true;
+    try { btn.click(); }
+    finally { setTimeout(function () { bypass = false; }, 0); }
+  }
+
+  // DISPARAR (.dev-panel .b.primary) and GIRAR RULETA (.btn-girar).
+  document.addEventListener('click', function (e) {
+    if (!shouldIntercept()) return;
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    const btn = t.closest('.dev-panel .b.primary, .btn-girar');
+    if (!btn || btn.disabled) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    play(function () { reFireButton(btn); });
+  }, true);
+
+  // R hotkey — beats React's window-level keydown.
+  window.addEventListener('keydown', function (e) {
+    if (!shouldIntercept()) return;
+    if (e.key !== 'r' && e.key !== 'R') return;
+    const btn = document.querySelector('.dev-panel .b.primary');
+    if (!btn || btn.disabled) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    play(function () { reFireButton(btn); });
+  }, true);
+
+  // ---------- "Intro" preview button injected into the dev panel ----------
+  // React renders the dev panel inside #root (async via Babel). We poll for
+  // its appearance, then keep our button alive through re-renders with a
+  // MutationObserver.
+  function makeIntroBtn() {
+    const btn = document.createElement('button');
+    btn.className = 'b';
+    btn.type = 'button';
+    btn.textContent = 'Intro';
+    btn.setAttribute('data-intro-preview', '');
+    btn.title = 'Previsualizar solo la intro fullscreen';
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (isPlaying) return;
+      play(); // preview only — no carrusel afterwards
+    }, true);
+    return btn;
+  }
+  function makeToastBtn() {
+    const btn = document.createElement('button');
+    btn.className = 'b';
+    btn.type = 'button';
+    btn.textContent = 'Toast';
+    btn.setAttribute('data-toast-preview', '');
+    btn.title = 'Mostrar la toast \'\u00a1Nueva concha azul!\'';
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showToast(SHELL_TOAST.demoPlayer);
+    }, true);
+    return btn;
+  }
+  function ensureIntroButton(panel) {
+    if (!panel.querySelector('[data-intro-preview]')) {
+      panel.appendChild(makeIntroBtn());
+    }
+    if (!panel.querySelector('[data-toast-preview]')) {
+      panel.appendChild(makeToastBtn());
+    }
+  }
+  let panelObserver = null;
+  function tryWatchPanel() {
+    const panel = document.querySelector('.dev-panel');
+    if (!panel) return false;
+    ensureIntroButton(panel);
+    if (!panelObserver) {
+      panelObserver = new MutationObserver(function () { ensureIntroButton(panel); });
+      panelObserver.observe(panel, { childList: true });
+    }
+    return true;
+  }
+  let watchAttempts = 0;
+  const watchInterval = setInterval(function () {
+    if (tryWatchPanel() || ++watchAttempts > 80) clearInterval(watchInterval);
+  }, 100);
+})();
+</script>
+</body>
+</html>
